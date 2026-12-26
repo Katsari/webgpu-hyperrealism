@@ -1,10 +1,10 @@
-# Hero Assets, AI 3D Generation & Blender MCP Pipeline
+# Hero assets, AI 3D generation, and Blender MCP pipeline
 
 Never ask an LLM to hand-code complex Hero assets (vehicles, characters, creatures, shrines, weapons, detailed rocks) out of raw geometric primitives in Three.js or WGSL. Procedural code is for terrain, grass, trees, water, and physics; **Hero assets belong to a 3-tier asset pipeline** outputting optimized `.glb` files.
 
 ---
 
-## Tier 1: Free CC0 PBR Libraries (Fastest, Cleanest Topology, Highest Realism)
+## Tier 1: Free CC0 PBR libraries (fastest, cleanest topology, highest realism)
 
 Check CC0 libraries first before generating anything from scratch:
 
@@ -19,7 +19,7 @@ Check CC0 libraries first before generating anything from scratch:
 
 ---
 
-## Tier 2: Native AI 3D Generators (Much Better Than LLM Modeling Scripts)
+## Tier 2: Native AI 3D generators (better than LLM modeling scripts)
 
 When you need a bespoke Hero asset that doesn't exist in CC0 libraries, use dedicated **native-3D diffusion/O-voxel models** instead of having an LLM write Blender `bmesh` code:
 
@@ -30,7 +30,7 @@ When you need a bespoke Hero asset that doesn't exist in CC0 libraries, use dedi
 
 ---
 
-## Tier 3: Where Blender + Blender MCP Actually Shines
+## Tier 3: Where Blender + Blender MCP works best
 
 Do **not** use Blender MCP to model organic heroes or cars from scratch via Python primitives. Use **Blender + MCP** (or headless `blender --background --python`) as an **automated 3D finishing, rigging, and baking factory**:
 
@@ -46,7 +46,7 @@ Do **not** use Blender MCP to model organic heroes or cars from scratch via Pyth
 
 ---
 
-## Mandatory WebGPU Asset Optimization Step
+## Mandatory WebGPU asset optimization step
 
 Raw 3D downloads or AI-generated `.glb` files are often 20-80 MB with uncompressed 4K PNGs and 200k triangles. Always optimize before loading in WebGPU:
 

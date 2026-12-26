@@ -1,29 +1,29 @@
-# Physics Equations, Research Models & Engine Architecture (WebGPU + WASM)
+# Physics equations, research models, and engine architecture (WebGPU + WASM)
 
-Use battle-tested WASM physics engines for rigid bodies, vehicles, joints, and character collisions. Reserve custom WebGPU compute shaders for continuum media (fluids, sand, mud, snow, wind, foliage) and couple them cleanly without stalling the GPU.
+Use proven WASM physics engines for rigid bodies, vehicles, joints, and character collisions. Reserve custom WebGPU compute shaders for continuum media (fluids, sand, mud, snow, wind, foliage) and couple them cleanly without stalling the GPU.
 
 ---
 
-## 1. Golden Rule: Existing Physics Engines First
+## 1. Core rule: existing physics engines first
 
-Never hand-roll a 3D rigid-body collision detector, GJK/EPA solver, or multi-wheel constraint solver in JS/TS. Use an existing WASM engine and stream transforms to WebGPU:
+Never write a 3D rigid-body collision detector, GJK/EPA solver, or multi-wheel constraint solver from scratch in JS/TS. Use an existing WASM engine and stream transforms to WebGPU:
 
 | Need | Recommended Engine | Key Capabilities |
 |---|---|---|
-| **Vehicles, off-road, complex constraints, AAA scale** | **JoltPhysics.js** ([jrouwe/JoltPhysics.js](https://github.com/jrouwe/JoltPhysics.js)) | C++ -> WASM; `VehicleConstraint`, `WheeledVehicleController` (shapecast wheels, gearbox, differentials, anti-roll bars, tanks/motorcycles), soft bodies, rock-solid stacking. |
+| **Vehicles, off-road, complex constraints, AAA scale** | **JoltPhysics.js** ([jrouwe/JoltPhysics.js](https://github.com/jrouwe/JoltPhysics.js)) | C++ -> WASM; `VehicleConstraint`, `WheeledVehicleController` (shapecast wheels, gearbox, differentials, anti-roll bars, tanks/motorcycles), soft bodies, stable stacking. |
 | **General 3D games, clean TS/ES bundles, determinism** | **Rapier** ([dimforge/rapier](https://github.com/dimforge/rapier), `@dimforge/rapier3d-compat`) | Rust -> WASM; `DynamicRayCastVehicleController`, kinematic character controller, clean TypeScript API, optional cross-platform determinism. |
 | **Babylon.js projects** | **Havok WASM** (`@babylonjs/havok`) | Native Babylon integration, fast rigid bodies and constraints. |
 | **Continuum fluids, mud, sand, snow, cloth, 100k+ particles** | **WebGPU Compute (TypeGPU / WGSL)** | MLS-MPM, XPBD/PBF, Shallow Water Equations (SWE), or FFT Ocean coupled two-way with the WASM rigid-body engine. |
 
 ---
 
-## 2. Governing Equations & Research Models by Medium
+## 2. Governing equations and research models by medium
 
-### A. Unified Continuum Media — MLS-MPM (Hu et al., SIGGRAPH 2018)
+### A. Unified continuum media: MLS-MPM (Hu et al., SIGGRAPH 2018)
 *Paper:* Hu et al., *"A Moving Least Squares Material Point Method with Displacement Discontinuity and Two-Way Rigid Body Coupling"* (SIGGRAPH 2018).
 *WebGPU Reference:* [matsuoka-601/Splash](https://github.com/matsuoka-601/Splash).
 
-One single WebGPU compute pipeline (P2G -> Grid Update -> G2P) simulates **water, sand, snow, and mud** simply by swapping the constitutive stress function $\mathbf{P}(\mathbf{F}_p)$:
+One single WebGPU compute pipeline (P2G -> Grid Update -> G2P) simulates **water, sand, snow, and mud** by swapping the constitutive stress function $\mathbf{P}(\mathbf{F}_p)$:
 
 - **Deformation Gradient Update (G2P):**
   `F_new = (I + dt * C_p) * F_old` (where `C_p` is the APIC affine velocity matrix, `dt` is substep time).
@@ -36,12 +36,12 @@ One single WebGPU compute pipeline (P2G -> Grid Update -> G2P) simulates **water
    - Track scalar volume ratio `J = det(F)` (clamp `J >= 0.1` for stability).
    - Pressure: `p = K * (pow(J, -gamma) - 1.0)` with `gamma = 7.0`, bulk modulus `K` tuned to sound speed `c_s ~ 10 * v_max`.
    - Stress: `P = -p * J * inverseTranspose(F)` + small dynamic viscosity term `mu * (C + transpose(C))`.
-2. **Sand (Drucker-Prager Granular Plasticity — Klár et al., SIGGRAPH 2016):**
+2. **Sand (Drucker-Prager granular plasticity; Klár et al., SIGGRAPH 2016):**
    - *Paper:* Klár et al., *"Drucker-Prager Elastoplasticity for Sand Animation"* (SIGGRAPH 2016).
    - Compute SVD `F = U * diag(sigma) * V^T`; convert to Hencky strain `eps = log(sigma)`.
    - Project `eps` onto the **Drucker-Prager yield cone** governed by internal friction angle `phi` (`30° - 35°` for dry sand, `alpha = sqrt(2/3) * 2*sin(phi) / (3 - sin(phi))`).
    - Reconstruct `F = U * diag(exp(eps_projected)) * V^T`. Produces authentic avalanches, angle of repose, and wheel shear.
-3. **Snow (Elasto-Plasticity — Stomakhin et al., SIGGRAPH 2013):**
+3. **Snow (elasto-plasticity; Stomakhin et al., SIGGRAPH 2013):**
    - *Paper:* Stomakhin et al., *"A Material Point Method for Snow Simulation"* (SIGGRAPH 2013, Disney *Frozen*).
    - Fixed Corotated Neo-Hookean elasticity with singular value clamping:
      `sigma_clamped = clamp(sigma, 1.0 - theta_c, 1.0 + theta_s)` (`theta_c ~ 0.025` critical compression, `theta_s ~ 0.0075` critical stretch).
@@ -51,7 +51,7 @@ One single WebGPU compute pipeline (P2G -> Grid Update -> G2P) simulates **water
 
 ---
 
-### B. Constraint-Based Unified Physics — XPBD & PBF
+### B. Constraint-based unified physics: XPBD and PBF
 *Papers:*
 - Macklin, Müller & Chentanez, *"XPBD: Position-Based Simulation of Compliant Constrained Dynamics"* (MIG 2016).
 - Macklin & Müller, *"Position Based Fluids"* (SIGGRAPH 2013).
@@ -66,19 +66,19 @@ Best for **deformable tires, ropes, cables, cloth, soft bodies, and fast interac
 
 ---
 
-### C. Large-Scale Water & Ocean Physics
+### C. Large-scale water and ocean physics
 *Papers:*
 - Jerry Tessendorf, *"Simulating Ocean Water"* (SIGGRAPH 2001).
 - Hasselmann et al. (1973) **JONSWAP** spectrum + Horvath (2015) *"Empirical Directional Wave Spectra for Computer Graphics"*.
 - **Dispersion Relation (Deep + Shallow Water):** `omega(k) = sqrt(g * k * tanh(k * waterDepth))` (`g = 9.81 m/s²`, `k = |wavevector|`).
-- **Shallow Water Equations (SWE — for interactive rivers, streams, ponds & vehicle wakes on a 2D grid):**
+- **Shallow Water Equations (SWE, for interactive rivers, streams, ponds, and vehicle wakes on a 2D grid):**
   - Mass conservation: `dh/dt + div(h * u) = 0`
   - Momentum conservation: `du/dt + (u · grad)u + g * grad(h + b) = -friction * u` (`h` = water depth, `b` = terrain bed elevation).
   - Extremely cheap in a 2D WGSL compute pass (`512x512` grid runs in `< 0.2 ms`) and interacts directly with moving vehicles/boats.
 
 ---
 
-### D. Vehicle Dynamics & Off-Road Terramechanics
+### D. Vehicle dynamics and off-road terramechanics
 *Papers:*
 - Hans Pacejka, *"Tire and Vehicle Dynamics"* (Magic Formula).
 - M. G. Bekker / J. Y. Wong, *"Terramechanics and Off-Road Vehicle Engineering"*.
@@ -96,7 +96,7 @@ Best for **deformable tires, ropes, cables, cloth, soft bodies, and fast interac
 
 ---
 
-## 3. Numerical Stability & Non-Stalling CPU-GPU Coupling
+## 3. Numerical stability and non-stalling CPU-GPU coupling
 
 Follow these four engineering rules so simulations never explode or stutter:
 

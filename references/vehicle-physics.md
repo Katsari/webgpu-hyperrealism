@@ -1,10 +1,10 @@
-# Advanced Per-Wheel Vehicle Physics & Two-Way Terrain Coupling
+# Per-wheel vehicle physics and two-way terrain coupling
 
 How to build believable, weighty, off-road and on-road per-wheel vehicle physics in WebGPU worlds, avoiding floaty arcade boxes and stiff spring-ray bugs.
 
-## 1. Engine Architecture: WASM Rigid-Body + WebGPU Compute Coupling
+## 1. Engine architecture: WASM rigid-body and WebGPU compute coupling
 
-Do not write a full rigid-body solver from scratch in JS if you are building a game or multi-vehicle simulation. Run a battle-tested WASM physics engine at a **fixed high-frequency timestep** and couple it cleanly to WebGPU:
+Do not write a full rigid-body solver from scratch in JS if you are building a game or multi-vehicle simulation. Run a proven WASM physics engine at a **fixed high-frequency timestep** and couple it cleanly to WebGPU:
 
 - **Primary Choice (AAA Vehicles & Off-Road):** **JoltPhysics.js** (`jrouwe/JoltPhysics.js`, C++ -> WASM, same engine as *Horizon Forbidden West*).
   - Native `VehicleConstraint` + `WheeledVehicleController` (also supports tracked vehicles & motorcycles).
@@ -15,7 +15,7 @@ Do not write a full rigid-body solver from scratch in JS if you are building a g
   - Step vehicle physics at **120 Hz to 240 Hz** (e.g., `dt = 1/120` or `2-4` substeps per 60 FPS frame) so stiff suspension springs and tire slip ratios never explode numerically.
   - Interpolate chassis and wheel transforms (`lerp`/`slerp` between `prevState` and `currState`) before uploading to WebGPU uniform/storage buffers.
 
-## 2. Per-Wheel Suspension Mechanics
+## 2. Per-wheel suspension mechanics
 
 Each wheel `i` independently evaluates its contact with the terrain (heightfield + deformation RT):
 
@@ -30,7 +30,7 @@ Each wheel `i` independently evaluates its contact with the terrain (heightfield
    - Pair left/right wheels on each axle: `F_antiRoll = k_arb * (compressionLeft - compressionRight)`.
    - Apply `-F_antiRoll` to the more compressed wheel and `+F_antiRoll` to the less compressed wheel. Keeps body roll crisp during cornering while allowing independent articulation off-road.
 
-## 3. Tire Model (Pacejka Magic Formula / Brush Model + Friction Ellipse)
+## 3. Tire model (Pacejka Magic Formula / Brush model + friction ellipse)
 
 Realistic handling depends on **slip**, not instant velocity clamping:
 
@@ -49,9 +49,9 @@ Realistic handling depends on **slip**, not instant velocity clamping:
   - A tire cannot deliver 100% braking/acceleration AND 100% cornering simultaneously. Normalize the combined slip vector `(kappa / kappa_peak, alpha / alpha_peak)` so longitudinal and lateral forces share the total available grip `mu * F_z`.
 - **Load Sensitivity:** Grip does not scale perfectly linearly with vertical load `F_z`; slight sub-linear scaling (`F_z^0.9`) makes weight transfer during braking/turn-in feel authentic.
 
-## 4. Two-Way Coupling with Mud, Sand, Snow, and Water
+## 4. Two-way coupling with mud, sand, snow, and water
 
-This is what makes off-road vehicles feel alive (SnowRunner / MudRunner / Forza Horizon feel):
+Two-way terrain coupling makes off-road vehicles respond naturally to surface depth and traction (similar to SnowRunner, MudRunner, and Forza Horizon):
 
 1. **Terrain -> Wheel (CPU/WASM reads surface material & depth):**
    - Sample the terrain biome/material map and current deformation depth at each wheel's `(x, z)`.
@@ -63,7 +63,7 @@ This is what makes off-road vehicles feel alive (SnowRunner / MudRunner / Forza 
    - **GPU Particle Spray:** When `abs(kappa) > threshold` or `speed > threshold` on mud/sand/snow/water, spawn GPU particles at the rear contact patch launched along the tire tangent velocity (`omega * R`), inheriting terrain wetness/color.
    - **Dynamic Vehicle Dirt/Wetness Coating:** Track per-wheel splash exposure to gradually blend mud/snow buildup and wet roughness onto the lower chassis and wheel wells in the vehicle PBR shader.
 
-## Verified References & Implementations
+## Verified references and implementations
 
 - **[jrouwe/JoltPhysics.js](https://github.com/jrouwe/JoltPhysics.js):** Official JavaScript/WASM port of Jolt Physics with full TypeScript definitions and vehicle demos.
 - **[jrouwe/JoltPhysics](https://github.com/jrouwe/JoltPhysics):** Upstream C++ vehicle documentation and reference implementations (`WheeledVehicleController`, `VehicleConstraint`, tracked & 4WD setups).

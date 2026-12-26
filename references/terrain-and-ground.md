@@ -1,4 +1,4 @@
-# Large-Scale Terrain & Ground Pipeline (WebGPU)
+# Large-scale terrain and ground pipeline (WebGPU)
 
 Renders multi-kilometer natural landscapes with crisp close-up ground detail, zero LOD popping, zero visible texture tiling, and a unified dynamic deformation system shared by snow, mud, sand, and grass.
 
@@ -6,21 +6,21 @@ Renders multi-kilometer natural landscapes with crisp close-up ground detail, ze
 
 Never render a single high-resolution static grid. Pick one of these two GPU-friendly LOD architectures:
 
-### Option A: CDLOD (Continuous Distance-Dependent LOD) — Best for General Open Worlds
+### Option A: CDLOD (Continuous Distance-Dependent LOD) for general open worlds
 - **Structure:** Quadtree of terrain nodes over the world. Each visible leaf node renders a single reusable `NxN` grid mesh (e.g., `16x16` or `32x32` quads) via instancing or `drawIndirect`.
 - **GPU Culling:** A compute shader traverses/evaluates quadtree nodes, performs frustum culling against each node's `(minY, maxY)` AABB, and appends visible nodes into an indirect instance buffer.
 - **Vertex Morphing (Zero Popping):** In the vertex shader, compute `morphFactor = saturate((dist - morphStart) / (morphEnd - morphStart))`. Snap odd vertices smoothly toward their even parent-level neighbors before sampling the heightmap. Transitions become 100% invisible.
 
-### Option B: Geometry Clipmaps — Best for Endless Worlds & Fast Sim Prototyping
+### Option B: Geometry Clipmaps for endless worlds and fast sim prototyping
 - **Structure:** Nested concentric square rings (`L0` finest around camera, `L1` 2x scale, `L2` 4x scale, etc.) snapped to each ring's grid step size.
 - **Advantage:** Constant vertex count every frame, trivial to implement in WGSL/TypeGPU, zero CPU quadtree management. Use the same vertex morphing near each ring's outer boundary.
 
-## 2. Heightmap & Biome Data on the GPU
+## 2. Heightmap and biome data on the GPU
 
 - Store terrain elevation in `r16float` or `r32float` heightmaps (either streamed tiles or generated in a compute shader via multi-octave fBm + ridged multifractal + domain warping + hydraulic erosion pass).
 - Precompute or compute-bake a **normal + curvature + cavity map** from the heightmap so steep cliffs, gullies, and valleys automatically drive rock/mud/grass placement.
 
-## 3. Killing Texture Tiling & Muddy Ground (Material Shading)
+## 3. Eliminating texture tiling and muddy ground (material shading)
 
 Visible repeating textures destroy realism faster than low polygon counts. Combine these 4 techniques in the terrain fragment shader:
 
@@ -35,7 +35,7 @@ Visible repeating textures destroy realism faster than low polygon counts. Combi
 4. **Dual-Scale Detail (Macro + Micro):**
    - Multiply albedo by a low-frequency macro variation noise (subtle hue/value shifts over 20-80 m) AND blend a high-frequency micro-normal map close to the camera (`< 15 m`) so ground looks tactile right under the tires or feet.
 
-## 4. Shared World-Anchored 2D Deformation Render Target
+## 4. Shared world-anchored 2D deformation render target
 
 Unify snow tracks, mud ruts, sand trails, and crushed grass into **one single rolling 2D clipmap texture** (`1024x1024` or `2048x2048`, `rgba16float`) centered on the camera/vehicle (covering e.g. `64m x 64m` at `~3-6 cm/texel`):
 
@@ -51,7 +51,7 @@ Unify snow tracks, mud ruts, sand trails, and crushed grass into **one single ro
   - **Terrain Fragment Shader:** Darken albedo + drop roughness inside `R > 0` for wet mud or packed snow.
   - **Grass Vertex Shader:** Read `(B, A)` to bend/flatten blades along the exact wheel travel vector.
 
-## Verified References & Implementations
+## Verified references and implementations
 
 - **[tschie/terrain-cdlod](https://github.com/tschie/terrain-cdlod):** WebGPU CDLOD terrain implementation using indirect draw calls.
 - **[tschie/geo-clipmap](https://github.com/tschie/geo-clipmap):** WebGPU Geometry Clipmap terrain renderer.

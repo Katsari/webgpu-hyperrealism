@@ -1,14 +1,14 @@
-# Foliage, Grass, Trees & Bushes Pipeline (Ghost of Tsushima Style in WebGPU)
+# Foliage, grass, trees, and bushes pipeline (Ghost of Tsushima style in WebGPU)
 
 Achieves millions of ultra-fine, soft, wind-reactive grass blades plus dense volumetric trees, bushes, ferns, and undergrowth across multi-kilometer terrains at 60+ FPS without alpha-cutout overdraw or "thick plastic clump" artifacts.
 
 ---
 
-## Part 1: Grass & Pampas (Compute-Driven + `drawIndirect`)
+## Part 1: Grass and pampas (compute-driven + `drawIndirect`)
 
 Never store millions of blades on the CPU or draw static `InstancedMesh` clumps. Generate and cull blades on the GPU every frame.
 
-### Pipeline Stages
+### Pipeline stages
 
 1. **World-Anchored Tile / Chunk Grid (Camera-Snapped):**
    - Divide the visible radius (60-120 m around camera) into fixed world-space tiles (`8m x 8m` or `16m x 16m`) snapped to world grid coordinates so blades never "swim" when the camera moves.
@@ -36,14 +36,14 @@ struct BladeInstance {
 }
 ```
 
-### Geometry: Cubic Bezier Blades in the Vertex Shader
+### Geometry: cubic Bezier blades in the vertex shader
 
 Build each blade procedurally from a strip parameterized by `t` in `[0.0, 1.0]` (root to tip) and `side` in `{-1.0, +1.0}`:
 - **Control Points:** `P0 = vec3(0)`, `P1 = (0, h*0.35, lean*0.15)`, `P2 = (0, h*0.75, lean*0.55) + wind*0.5`, `P3 = (0, h*cos(bend), h*sin(bend)) + wind`.
 - **Analytical Tangent:** Evaluate the derivative `B'(t)` for smooth per-vertex normals; taper width smoothly: `w(t) = baseWidth * (1.0 - pow(t, 1.6))`.
 - **LOD Vertex Counts:** `0-15m`: 13-15 vertices | `15-45m`: 7 vertices | `>45m`: 3 vertices fading into terrain albedo.
 
-### The 6 Tricks That Make Grass Soft & Dense (Not Thick Plastic)
+### Six techniques that make grass soft and dense (not thick plastic)
 
 1. **Continuous Voronoi Clumping (No Empty Gaps):** Evaluate a 2D Voronoi cell in world `(x, z)` (~0.8 - 1.5 m). Blades in the same cell share 30-50% of facing direction, height multiplier, and hue shift while still covering 100% of the ground continuously.
 2. **Multi-Octave Height Variation:** Modulate blade height by low-frequency biome noise (tall meadows vs short paths) + Voronoi clump height + per-blade jitter (`±20%`).
@@ -55,37 +55,37 @@ Build each blade procedurally from a strip parameterized by `t` in `[0.0, 1.0]` 
 
 ---
 
-## Part 2: Trees (Procedural Generation, Volumetric Canopies & 100k+ Forest Scaling)
+## Part 2: Trees (procedural generation, volumetric canopies, and 100k+ forest scaling)
 
 Naive trees look like plastic lollipops or flat intersecting X-cards. Use this full pipeline:
 
-### 1. Trunk & Branch Geometry
+### 1. Trunk and branch geometry
 - **Procedural Generation:** Use **Weber-Penn** parametric branching or Space Colonization (`dgreenheck/ez-tree`, `SkyeShark/SeedThree`) so trunks taper organically with gnarliness, knot twists, and **flared roots** (critical so trunks look anchored in dirt, never stuck in like poles).
 - **Bark Shading:** Triplanar or cylindrical UV bark PBR + **world-up moss/snow mask** (`smoothstep(0.55, 0.85, worldNormal.y)`) + cavity darkening at branch junctions + height-based wetness/mud near the soil.
 
-### 2. Volumetric Canopy Shading (The Ghibli / Ghost of Tsushima Look)
+### 2. Volumetric canopy shading (Ghibli / Ghost of Tsushima look)
 - **Spherical / Dome Normal Transfer (Mandatory):** Replace raw flat leaf-card normals with vectors pointing outward from the crown (or sub-canopy cluster) center:
   `canopyNormal = normalize(mix(localLeafNormal, normalize(vertexLocalPos - crownCenter), 0.75))`
-  This eliminates harsh per-card shadows and makes the whole tree light like a soft, sculptural volume.
+  Blending with the crown normal eliminates harsh per-card shadows and makes the whole tree light like a soft, sculptural volume.
 - **Inner-Crown Ambient Occlusion:** Bake normalized distance from crown center (`ao = smoothstep(0.15, 1.0, length(pos - crownCenter) / crownRadius)`) into vertex color `A`. Darken interior leaves deeply so outer sunlit leaf clusters pop with depth.
 - **Two-Sided Backlit Translucency (SSS):** Add warm golden-green transmission when looking through leaves toward the sun (`pow(saturate(dot(viewDir, -sunDir)), 4.0) * leafThicknessMask * sunColor`).
 - **Transparency Without Sorting Artifacts:** Never use standard alpha blending for dense leaf cards. Use **Alpha-to-Coverage (`alphaToCoverageEnabled: true` with MSAA 4x)** or **Hashed Alpha Testing** (paired with TAA) so edges stay soft with exact depth writes.
 
-### 3. Three-Level Hierarchical Wind (Vertex Shader)
+### 3. Three-level hierarchical wind (vertex shader)
 Drive all vegetation from the **exact same global 2D Wind Field** as the grass so gusts sweep visibly across grass, bushes, and treetops together:
 1. **Trunk Sway (Low Freq):** Bend entire tree by `pow(heightRatio, 1.8) * gustStrength`, phased by tree world `(x, z)` so neighboring trees don't move in robotic sync.
 2. **Primary Branch Bobbing (Med Freq):** Stored in vertex color `R` (branch distance from trunk) + phase offset in `B`.
 3. **Leaf Cluster Flutter (High Freq):** Stored in vertex color `G` (outer leaf edge mask), oscillating along leaf normal.
 
-### 4. Scaling to Vast Forests (100,000+ Trees via GPU Culling + Octahedral Impostors)
+### 4. Scaling to vast forests (100,000+ trees via GPU culling + Octahedral Impostors)
 - **LOD0 (`0 - 40m`):** Full trunk/branches + high-detail leaf cluster cards.
 - **LOD1 (`40 - 120m`):** Reduced branch mesh + larger leaf cards (50-70% fewer triangles).
-- **LOD2 (`120m - Horizon`) — Octahedral Impostors:** Replace the entire tree with **one camera-facing quad** sampling a pre-baked `8x8` (or `12x12`) **octahedral atlas** (albedo + world/view normal + depth) generated once per species at startup or build time. Blends the 3 nearest octahedral views smoothly as the camera orbits.
+- **LOD2 (`120m - Horizon`), Octahedral Impostors:** Replace the entire tree with **one camera-facing quad** sampling a pre-baked `8x8` (or `12x12`) **octahedral atlas** (albedo + world/view normal + depth) generated once per species at startup or build time. Blends the 3 nearest octahedral views smoothly as the camera orbits.
 - **Dithered LOD Crossfade (Zero Popping):** Over a 10-15 m transition band, crossfade LODs using screen-space **Interleaved Gradient Noise / Blue Noise discard** so trees morph invisibly into impostors.
 
 ---
 
-## Part 3: Bushes, Shrubs, Ferns & Layered Ground Cover
+## Part 3: Bushes, shrubs, ferns, and layered ground cover
 
 Real wilderness never jumps straight from short grass to tall trees. Layer **4 ecological strata** using one GPU compute scatterer:
 
@@ -96,7 +96,7 @@ Real wilderness never jumps straight from short grass to tall trees. Layer **4 e
    - **Interactive Push-Aside:** Sample the shared **2D Deformation RT** (or nearest vehicle/player capsule) in the bush/fern vertex shader to push branches radially away from tires or footsteps with damped spring recovery.
 4. **Wind-Borne Ambient Particles:** Spawn GPU particles (falling autumn leaves, cherry petals, pollen, dandelion seeds) advected by the exact same 2D/3D wind field and swirling in vehicle wakes.
 
-### Ecological Biome Scattering Rules (Compute Shader)
+### Ecological biome scattering rules (compute shader)
 
 Never scatter vegetation with uniform `random()`. Drive placement from terrain channels:
 - **Slope (`terrainNormal.y`):** Steep cliffs (`< 0.65`) -> bare rock + sparse cliffside shrubs; gentle slopes -> lush grass and trees.
@@ -106,10 +106,10 @@ Never scatter vegetation with uniform `random()`. Drive placement from terrain c
 
 ---
 
-## Verified References & Implementations
+## Verified references and implementations
 
-- **Eric Wohllaib (Sucker Punch, GDC 2021):** *"Procedural Grass in 'Ghost of Tsushima'"* — compute generation, cubic Bezier blades, Voronoi clumping, glancing-angle offset, fake root AO, vertex LODs.
-- **Jahrmann & Wimmer (2017):** *"Responsive Real-Time Grass Rendering for General 3D Scenes"* — compute culling + Bezier + indirect draw.
+- **Eric Wohllaib (Sucker Punch, GDC 2021):** *"Procedural Grass in 'Ghost of Tsushima'"*: compute generation, cubic Bezier blades, Voronoi clumping, glancing-angle offset, fake root AO, vertex LODs.
+- **Jahrmann & Wimmer (2017):** *"Responsive Real-Time Grass Rendering for General 3D Scenes"*: compute culling + Bezier + indirect draw.
 - **[CIS565-Fall-2022/Project5-Vulkan-Grass-Rendering](https://github.com/CIS565-Fall-2022/Project5-Vulkan-Grass-Rendering):** Clean GPU implementation of Jahrmann & Wimmer (1:1 portable to WGSL/TypeGPU).
 - **[toji/webgpu-bundle-culling](https://github.com/toji/webgpu-bundle-culling):** Canonical WebGPU frustum culling + `drawIndirect` buffer setup.
 - **[dgreenheck/ez-tree](https://github.com/dgreenheck/ez-tree):** Procedural tree generator (trunk tapering, gnarliness, branching, bark PBR, leaf distribution, multi-tier LOD).

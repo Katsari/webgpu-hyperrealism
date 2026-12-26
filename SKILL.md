@@ -3,11 +3,11 @@ name: webgpu-hyperrealism
 description: Use when building, designing, or upgrading realistic WebGPU simulations, natural environments, or 3D open-world games (grass, trees, bushes, vegetation, water, ocean, mud, sand, snow, terrain, per-wheel vehicle physics, sky, volumetric clouds, lighting, or post-processing) in TypeGPU, raw WGSL, Three.js WebGPU/TSL, or wgpu.
 ---
 
-# WebGPU Hyper-Realism Architecture & Pipelines
+# WebGPU hyper-realism architecture and pipelines
 
 Production-grade GPU pipelines, shading math, library skill-sync workflows, and verified GitHub reference implementations for photorealistic and painterly-realistic (Ghost of Tsushima style) WebGPU scenes, physics simulations, and full 3D open-world games.
 
-## Step 0: Sync Exact Library Skills First (`@tanstack/intent` + Companion Skills)
+## Step 0: Sync exact library skills first (`@tanstack/intent` + companion skills)
 
 WebGPU, TypeGPU, TypeGPU Kit, and Three.js TSL evolve rapidly; relying on model memory causes deprecated imports (`three/nodes`, `timerGlobal`), broken WGSL layouts, and outdated APIs. **Before writing code in a project**, sync the exact version-matched skills for the installed packages:
 
@@ -19,12 +19,12 @@ WebGPU, TypeGPU, TypeGPU Kit, and Three.js TSL evolve rapidly; relying on model 
    # or: pnpm dlx @tanstack/intent@latest install
    ```
 2. **Pull community WebGPU / Three.js / Game-Dev skills** when using Three.js WebGPU/TSL or building a full game (for libraries that do not yet bundle `@tanstack/intent` skills in npm):
-   - **Three.js WebGPU + TSL syntax:** `dgreenheck/webgpu-claude-skill` (`webgpu-threejs-tsl` — `WebGPURenderer`, `Fn`, `If`, `Loop`, storage buffers, compute nodes).
+   - **Three.js WebGPU + TSL syntax:** `dgreenheck/webgpu-claude-skill` (`webgpu-threejs-tsl`: `WebGPURenderer`, `Fn`, `If`, `Loop`, storage buffers, compute nodes).
    - **Modern Three.js (`r186+`):** `npx skills add cloudai-x/threejs-skills` (`HDRLoader`, `Timer`, `RenderPipeline`) or `npx skills add full-stack-skills/threejs-skills` (18 modular skills).
-   - **Game director & playable architecture:** `majidmanzarpour/threejs-game-skills` (`threejs-game-director` — decoupled gameplay loop, VFX, asset workflow, UI, visual debug loop).
+   - **Game director and playable architecture:** `majidmanzarpour/threejs-game-skills` (`threejs-game-director`: decoupled gameplay loop, VFX, asset workflow, UI, visual debug loop).
    - **Procedural WebGPU nature & screenshot validation:** `linegel/threejs-complete-set-of-skill` (25+ WebGPU/TSL nature skills with automated screenshot verification).
 
-## Core Architectural Rules
+## Core architectural rules
 
 LLMs fail at WebGPU realism because they default to WebGL 1.0 habits: CPU-side loops, small `InstancedMesh` counts with thick flat geometry, naive flat normals, zero GPU culling, and uncalibrated lighting. Enforce these four rules:
 
@@ -33,7 +33,7 @@ LLMs fail at WebGPU realism because they default to WebGL 1.0 habits: CPU-side l
 3. **Decoupled game-ready architecture:** Separate fixed-timestep physics/gameplay (`120-240 Hz`), GPU resource/compute management, render passes, audio/VFX, and UI so any prototype scales cleanly into a full game.
 4. **Closed visual verification loop:** Always verify in a real WebGPU browser with automated screenshots at 3 angles + zero WebGPU/WGSL console validation errors.
 
-## Stack Selection Matrix
+## Stack selection matrix
 
 | Goal | Recommended Stack | Why |
 |---|---|---|
@@ -43,7 +43,7 @@ LLMs fail at WebGPU realism because they default to WebGL 1.0 habits: CPU-side l
 | Full games with heavy rigid-body / vehicle physics | **JoltPhysics.js** (`jrouwe/JoltPhysics.js`) or **Rapier** (`@dimforge/rapier3d-compat`) in WASM + **TypeGPU / WebGPU** | Fixed-timestep 120-240 Hz vehicle suspension and collision in WASM, synced to WebGPU storage buffers and two-way coupled to GPU terrain/fluid deformation. |
 | Maximum native-speed sim compiled to browser | **Rust `wgpu`** or **C++ Dawn/Emscripten** -> WASM + WebGPU | Strictest compiler feedback; best for large custom engines. |
 
-## Master Frame Graph (Full World / Game)
+## Master frame graph (full world or game)
 
 Execute passes in this exact order so every subsystem shares consistent lighting, deformation, wind, and shadows:
 
@@ -90,7 +90,7 @@ Execute passes in this exact order so every subsystem shares consistent lighting
    └─ Tone Mapping (AgX or ACES Filmic) + subtle color grading LUT -> sRGB swapchain
 ```
 
-## LLM Failure Modes to Actively Prevent
+## LLM failure modes to prevent
 
 | Subsystem | Default LLM Mistake | Mandatory Fix |
 |---|---|---|
@@ -103,18 +103,18 @@ Execute passes in this exact order so every subsystem shares consistent lighting
 | **Sky & Clouds** | Static skybox gradient + alpha-blended billboard puffs | Hillaire 2020 4-LUT atmosphere + Nubis 3D Perlin-Worley raymarched clouds with Beer-Lambert, powder term, dual-lobe Henyey-Greenstein, temporal reprojection, and projected cloud shadows. |
 | **Lighting / AA** | Raw linear output clipped to 1.0, shimmering thin foliage | Linear HDR (`rgba16float`) pipeline, CSM with texel snapping, AgX/ACES tone mapping, MSAA 4x or TAA. |
 
-## Reference Modules (Load Only What Your Scene Needs)
+## Reference modules (load only what your scene needs)
 
-1. **[references/physics-equations-and-engines.md](references/physics-equations-and-engines.md)** — Existing WASM physics engines first (**JoltPhysics.js**, **Rapier**, **Havok**), exact governing equations & academic papers (**MLS-MPM** Hu 2018, **Drucker-Prager** sand Klár 2016, **Stomakhin** snow 2013, **Herschel-Bulkley** mud, **XPBD/PBF** Macklin 2016, **Tessendorf/JONSWAP** & **Shallow Water Equations**, **Pacejka** & **Bekker-Wong** terramechanics), CFL substepping, and zero-stall CPU-GPU two-way coupling.
-2. **[references/foliage-and-grass.md](references/foliage-and-grass.md)** — Ghost of Tsushima grass pipeline (compute culling, `drawIndirect`, cubic Bezier LODs, Voronoi clumping, glancing-angle offset, screen-space widening, shading, wind, interaction) + full vegetation ecosystem: **trees, bushes, ferns, wildflowers, pampas grass, spherical canopy normals, 3-level wind, biome scattering, and Octahedral Impostors**.
-3. **[references/fluids-and-granular.md](references/fluids-and-granular.md)** — Water (FFT JONSWAP oceans & MLS-MPM + SSFR splashes), Sand (Drucker-Prager plasticity, ripples, sparkle), Mud (viscoplasticity, wetness, ruts), and Snow (real-time deformation tracks, rims, SSS, glints).
-4. **[references/terrain-and-ground.md](references/terrain-and-ground.md)** — CDLOD & Geometry Clipmaps, vertex morphing, triplanar + stochastic hex-tiling, height-blended splatmaps, micro-detail normals, and the shared GPU Deformation Render Target.
-5. **[references/vehicle-physics.md](references/vehicle-physics.md)** — Per-wheel suspension, Pacejka/Brush tire forces, JoltPhysics.js & Rapier WASM integration, fixed-timestep sync to WebGPU, and two-way coupling with mud/sand/snow/water.
-6. **[references/atmosphere-lighting-post.md](references/atmosphere-lighting-post.md)** — Hillaire 2020 sky LUTs, Nubis volumetric clouds, CSM texel snapping, cloud shadows, GTAO, volumetric fog, auto-exposure, bloom, TAA, and AgX/ACES tone mapping.
-7. **[references/hero-assets-and-ai-3d.md](references/hero-assets-and-ai-3d.md)** — 3-tier Hero asset pipeline (CC0 PBR libraries like Poly Haven/ambientCG, native AI 3D generators like TRELLIS.2 & Hunyuan3D, Blender MCP strictly for mesh prep/wheel-splitting/LODs/baking, and `gltf-transform` optimization).
-8. **[references/native-engines-and-bevy.md](references/native-engines-and-bevy.md)** — Appendix comparing native engines (Bevy, Godot 4, Unity, UE5) vs WebGPU for AI coding agents, including full **Bevy + BRP MCP (`bevy_brp_mcp` + `bevy_manual_mcp`)** setup and verified Bevy nature/physics crates (`avian3d`, `bevy-grass`, `bevy_terrain`).
+1. **[references/physics-equations-and-engines.md](references/physics-equations-and-engines.md):** Existing WASM physics engines first (**JoltPhysics.js**, **Rapier**, **Havok**), exact governing equations and academic papers (**MLS-MPM** Hu 2018, **Drucker-Prager** sand Klár 2016, **Stomakhin** snow 2013, **Herschel-Bulkley** mud, **XPBD/PBF** Macklin 2016, **Tessendorf/JONSWAP** and **Shallow Water Equations**, **Pacejka** and **Bekker-Wong** terramechanics), CFL substepping, and zero-stall CPU-GPU two-way coupling.
+2. **[references/foliage-and-grass.md](references/foliage-and-grass.md):** Ghost of Tsushima grass pipeline (compute culling, `drawIndirect`, cubic Bezier LODs, Voronoi clumping, glancing-angle offset, screen-space widening, shading, wind, interaction) plus full vegetation ecosystem: **trees, bushes, ferns, wildflowers, pampas grass, spherical canopy normals, 3-level wind, biome scattering, and Octahedral Impostors**.
+3. **[references/fluids-and-granular.md](references/fluids-and-granular.md):** Water (FFT JONSWAP oceans and MLS-MPM + SSFR splashes), Sand (Drucker-Prager plasticity, ripples, sparkle), Mud (viscoplasticity, wetness, ruts), and Snow (real-time deformation tracks, rims, SSS, glints).
+4. **[references/terrain-and-ground.md](references/terrain-and-ground.md):** CDLOD and Geometry Clipmaps, vertex morphing, triplanar and stochastic hex-tiling, height-blended splatmaps, micro-detail normals, and the shared GPU Deformation Render Target.
+5. **[references/vehicle-physics.md](references/vehicle-physics.md):** Per-wheel suspension, Pacejka/Brush tire forces, JoltPhysics.js and Rapier WASM integration, fixed-timestep sync to WebGPU, and two-way coupling with mud, sand, snow, and water.
+6. **[references/atmosphere-lighting-post.md](references/atmosphere-lighting-post.md):** Hillaire 2020 sky LUTs, Nubis volumetric clouds, CSM texel snapping, cloud shadows, GTAO, volumetric fog, auto-exposure, bloom, TAA, and AgX/ACES tone mapping.
+7. **[references/hero-assets-and-ai-3d.md](references/hero-assets-and-ai-3d.md):** 3-tier Hero asset pipeline (CC0 PBR libraries like Poly Haven and ambientCG, native AI 3D generators like TRELLIS.2 and Hunyuan3D, Blender MCP strictly for mesh prep, wheel-splitting, LODs, and baking, and `gltf-transform` optimization).
+8. **[references/native-engines-and-bevy.md](references/native-engines-and-bevy.md):** Appendix comparing native engines (Bevy, Godot 4, Unity, UE5) vs WebGPU for AI coding agents, including full **Bevy + BRP MCP (`bevy_brp_mcp` + `bevy_manual_mcp`)** setup and verified Bevy nature and physics crates (`avian3d`, `bevy-grass`, `bevy_terrain`).
 
-## Verification Checklist Before Declaring Done
+## Verification checklist before declaring done
 
 - **Zero WebGPU validation errors:** Check browser console for WGSL compile errors, bind group mismatches, or unaligned uniform buffers (`16-byte` alignment rules in WGSL `uniform` address space).
 - **Performance budget:** Target < 16.6 ms (60 FPS) at 1080p/1440p; inspect GPU timestamp queries per pass when supported (`timestamp-query`).

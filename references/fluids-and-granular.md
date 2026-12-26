@@ -1,8 +1,8 @@
-# Fluids & Granular Media: Water, Mud, Sand, and Snow
+# Fluids and granular media: water, mud, sand, and snow
 
 Use the right physical solver for the scale of the scene. Do not use particle solvers for a 10 km ocean, and do not use flat normal maps for interactive splashes or tire ruts.
 
-## Solver Selection Matrix
+## Solver selection matrix
 
 | Medium | Large Open-World Scale | Close-Up / Interactive Physics |
 |---|---|---|
@@ -13,9 +13,9 @@ Use the right physical solver for the scale of the scene. Do not use particle so
 
 ---
 
-## 1. Water & Ocean (Dual Pipeline)
+## 1. Water and ocean (dual pipeline)
 
-### A. Large Water & Oceans: Multi-Cascade FFT (Tessendorf / JONSWAP)
+### A. Large water and oceans: multi-cascade FFT (Tessendorf / JONSWAP)
 1. **Spectrum Compute Pass (`time_spectrum.wgsl`):**
    - Generate 3-4 wave cascades at different spatial scales (e.g., `250m`, `45m`, `8m`, `1.5m`) to completely eliminate visible tiling.
    - Use **JONSWAP** directional spectrum + TMA depth attenuation for realistic wind-driven swells and coastal behavior.
@@ -29,21 +29,21 @@ Use the right physical solver for the scale of the scene. Do not use particle so
    - **Underwater Caustics:** Project animated dual-layer Voronoi/wave caustics onto the submerged terrain depth position, faded by depth and sun angle.
    - **Sun Glitter:** Use LEAN/Toksvig roughness filtering so distant specular highlights sparkle softly instead of aliasing into harsh white blocks.
 
-### B. Interactive Water & Splashes: MLS-MPM + Screen-Space Fluid Rendering (SSFR)
+### B. Interactive water and splashes: MLS-MPM + Screen-Space Fluid Rendering (SSFR)
 For rivers, puddles, vehicle water crossings, and splashing fluid:
 1. **MLS-MPM Compute Loop (100k - 400k particles in WebGPU):**
    - **Clear Grid** (`vec4<atomic<i32>>` fixed-point or float atomics).
    - **P2G (Particle-to-Grid):** Transfer mass, momentum, and affine velocity (`C` matrix) + stress tensor to `3x3x3` B-spline grid neighbors.
    - **Grid Update:** Apply gravity, boundary conditions, and two-way rigid-body/wheel collision impulses.
    - **G2P (Grid-to-Particle):** Interpolate updated velocities, affine matrix `C`, and advect particle positions.
-2. **Screen-Space Fluid Rendering (SSFR — Never Render Raw Spheres):**
+2. **Screen-Space Fluid Rendering (SSFR; never render raw spheres):**
    - Pass 1: Render particles as camera-facing quad sprites outputting eye-space sphere depth (`r32float`) and thickness (`r16float`).
    - Pass 2: Smooth the depth buffer with a **Narrow-Range Filter** (preserves silhouette edges while removing bumpy spheres, much faster and cleaner than Marching Cubes).
    - Pass 3: Reconstruct view-space normals from filtered depth derivatives (`dFdx`/`dFdy` or finite differences), then apply Beer-Lambert absorption (via thickness buffer), Fresnel sky reflection, and background refraction.
 
 ---
 
-## 2. Sand (Granular Physics & Desert/Beach Realism)
+## 2. Sand (granular physics and desert/beach realism)
 
 - **Interactive Simulation (MLS-MPM + Drucker-Prager):**
   - Track each particle's deformation gradient `F`. Perform SVD (`F = U * Sigma * V^T`) in WGSL and project singular values onto the **Drucker-Prager yield cone** (controlled by internal friction angle, ~30-35° for dry sand). Sand piles naturally at its angle of repose and shears cleanly under spinning wheels.
@@ -54,9 +54,9 @@ For rivers, puddles, vehicle water crossings, and splashing fluid:
 
 ---
 
-## 3. Mud (Viscoplasticity, Ruts, and Wetness)
+## 3. Mud (viscoplasticity, ruts, and wetness)
 
-Mud looks fake when it's just brown dirt. Realistic mud combines **deformation + wetness optics + viscosity**:
+Mud looks fake when it is only brown dirt. Realistic mud combines **deformation + wetness optics + viscosity**:
 - **Interactive Simulation:** High-viscosity MLS-MPM with **Herschel-Bulkley** yield stress (behaves solid under low stress, flows and splatters under spinning wheel shear) + GPU spray particle emitter triggered by wheel slip velocity.
 - **Terrain Shading & Wetness Model:**
   - Sample a wetness mask (from puddles, water proximity, or rut depth).
@@ -66,7 +66,7 @@ Mud looks fake when it's just brown dirt. Realistic mud combines **deformation +
 
 ---
 
-## 4. Snow (Deep Deformation, Rims, SSS, and Sparkle)
+## 4. Snow (deep deformation, rims, SSS, and sparkle)
 
 Snow is one of the highest-impact visuals in WebGPU when shaded properly:
 - **Real-Time Snow Deformation RT:**
@@ -78,7 +78,7 @@ Snow is one of the highest-impact visuals in WebGPU when shaded properly:
   - **Micro-Crystal Sparkle:** View-dependent stochastic micro-facet normal test (`dot(halfVec, randomMicroNormal) > 0.996`) with tiny cell size and distance fade.
   - **Pressed vs Powder Contrast:** Inside compressed tracks, lower roughness slightly (packed ice sheen) and darken ambient occlusion; untouched powder stays softer and higher roughness (`0.65 - 0.8`).
 
-## Verified References & Implementations
+## Verified references and implementations
 
 - **[matsuoka-601/Splash](https://github.com/matsuoka-601/Splash):** WebGPU MLS-MPM fluid simulation with Screen-Space Fluid Rendering (Narrow-Range depth filter, refraction, reflection).
 - **[matsuoka-601/Particles4All](https://github.com/matsuoka-601/Particles4All):** WebGPU unified PBD/XPBD physics coupling fluids and rigid bodies.

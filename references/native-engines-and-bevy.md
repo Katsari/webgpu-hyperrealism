@@ -1,10 +1,10 @@
-# Appendix: Native Game Engines vs WebGPU for AI Agents (Deep Dive: Bevy)
+# Appendix: Native game engines vs WebGPU for AI agents (Bevy focus)
 
 When scaling from a WebGPU simulation or web prototype to a full native 3D game with AI coding agents, the real bottleneck is **runtime observability** (whether the agent can inspect scenes, read console errors, take screenshots, and iterate without corrupting binary editor files).
 
 ---
 
-## 1. Native Engines vs WebGPU Comparison (AI Agent Perspective)
+## 1. Native engines vs WebGPU comparison (AI agent perspective)
 
 | Engine | Visual Ceiling (Out of the Box) | AI Agent Ergonomics | Key Bridge / Tooling | Best For |
 |---|---|---|---|---|
@@ -16,14 +16,14 @@ When scaling from a WebGPU simulation or web prototype to a full native 3D game 
 
 ---
 
-## 2. Deep Dive: Bevy (Rust) + AI Coding Agents
+## 2. Bevy (Rust) with AI coding agents
 
 Bevy is uniquely aligned with both **WebGPU** and **AI coding agents**:
 - **Same GPU Language (`wgpu` + WGSL):** Bevy's renderer is built directly on `wgpu`. Every WGSL compute shader and rendering technique in this skill (Ghost of Tsushima grass, MLS-MPM, FFT ocean, Hillaire sky, volumetric clouds) runs natively on Vulkan/DX12/Metal *and* compiles to WebGPU/WASM in the browser.
-- **Rust Compiler as Guardrail:** Just like TypeGPU's TypeScript typechecker, `cargo check` catches hallucinated APIs, invalid queries, and borrow errors immediately so the agent self-corrects before runtime.
+- **Rust compiler as guardrail:** Like TypeGPU's TypeScript typechecker, `cargo check` catches hallucinated APIs, invalid queries, and borrow errors immediately so the agent self-corrects before runtime.
 - **ECS Fits LLMs Better Than OOP:** Flat Components + pure Systems avoid tangled inheritance trees and hidden state.
 
-### Solving Bevy's Two AI Pain Points (Mandatory Setup)
+### Solving Bevy's two AI pain points (mandatory setup)
 
 Without tooling, AI agents struggle with Bevy for two reasons: **fast-moving API changes** across minor releases (0.15 -> 0.20+) and **runtime blindness** (no traditional GUI editor). Solve both with two MCP servers:
 
@@ -36,7 +36,7 @@ Without tooling, AI agents struggle with Bevy for two reasons: **fast-moving API
 3. **Keep Iteration Fast (Dev Compile Speed):**
    - Enable Bevy's `dynamic_linking` feature during development (`cargo run --features bevy/dynamic_linking`) and configure a fast linker (`lld` or `mold`) in `.cargo/config.toml` so incremental rebuilds stay in the 1-3 second range.
 
-### Verified Bevy Ecosystem Crates for Hyper-Realistic Worlds
+### Verified Bevy ecosystem crates for hyper-realistic worlds
 
 - **Physics (`avianphysics/avian`):** Native ECS-driven 2D/3D physics engine for Bevy (`avian3d`), ideal for raycast/shapecast vehicles, character controllers (`bevy-tnua-avian3d`), and rigid-body interactions.
 - **GPU Grass (`GEMI/bevy-grass`):** GPU-driven procedural grass for modern Bevy with wind gusts, density/heightmaps, and built-in **Avian3d / Rapier** collider trampling (`GrassInteractorFromCollider`).
